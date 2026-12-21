@@ -149,27 +149,23 @@ Source: [Free Law Project (CourtListener bulk data)](https://www.courtlistener.c
 
 The 23 pinned source files total 731,431,632 compressed bytes. See [refresh provenance](docs/refresh-2026-09-30.json) for source identities and audit results.
 
-Originating-court information grew from 38,926 to 1,060,419 source records; its IDs
-and oral-argument IDs were checked for uniqueness as well as matching source counts.
-
 ### Schema and parser compatibility
 
-- All previous column names, types and order remain. `stt_transcript`, `stt_source`
-  and originating `docket_number_raw` are additive. Retired `stt_google_response`
-  remains NULL in its original position, matching every row in the previous artifact.
+- `stt_transcript`, `stt_source` and originating `docket_number_raw` are additive
+  columns. The retired `stt_google_response` column remains NULL in its original
+  position.
 - Types follow the pinned PostgreSQL schema. The originating-court export omits
   `date_rehearing_denied`, as confirmed by its official import script; this specific
   schema-only field is excluded. Other unexpected schema differences fail the build.
-- PostgreSQL backslash escaping and quoted newlines are parsed explicitly. As in the
-  previous database, quoted empty strings and unquoted missing values both become NULL.
+- PostgreSQL backslash escaping and quoted newlines are parsed explicitly. Quoted
+  empty strings and unquoted missing values both become NULL.
   Integer overflow, fractional integer values and invalid dates/booleans fail conversion.
-  Numeric/DOUBLE columns retain the prior floating-point representation and can round decimals.
+  Numeric/DOUBLE columns retain floating-point values and can round decimals.
 
 ### Bounded local build
 
-Use the existing environment and a new output directory. Python 3.10+ and DuckDB
-1.4.4+ are required; the refresh used DuckDB 1.5.5 and read/storage compatibility
-was checked with the existing 1.4.4 runtime. This recipe does not publish.
+Use a new output directory. Python 3.10+ and DuckDB 1.4.4+ are required.
+This recipe does not publish.
 
 ```bash
 work="/path/to/new-refresh"
@@ -189,13 +185,10 @@ installation; existing unverified files are preserved. CSV batches are at most 8
 and 10,000 records. The builder defaults to 256 MB DuckDB memory, one thread, 128 MiB
 spill, and **2,048-row native storage groups**, with checkpoints between batches.
 An external monitor should also bound total RSS and scratch space, because DuckDB's
-memory setting does not cover every allocation. The September build used 467 MiB peak
-RSS and 3.22 MiB peak spill, completing in 214 seconds.
+memory setting does not cover every allocation.
 
 When reopening a candidate for writes, attach it with `(ROW_GROUP_SIZE 2048)` using
-the same memory/temp limits. A direct open followed by a metadata checkpoint caused
-unexpectedly large scratch use during this refresh and was stopped. Keep original
-artifacts and failed staging files until recovery has been verified.
+the same memory/temp limits.
 
 ### Audited publication and recovery
 
@@ -212,10 +205,6 @@ network error occurs before the receipt is saved, inspect the remote head before
 
 The previous hosted snapshot is immutable at
 [`012f6e85`](https://huggingface.co/datasets/Nason/courtlistener-database/tree/012f6e852fe9ca113419ca4d9609642be064ae2f).
-The original local database is retained. Recovery should restore that revision's database
-and README in a new atomic commit guarded by the current parent, and remove only new
-hosted metadata paths absent from that revision after inspecting its file list. Keep
-local evidence. No reset, deletion of the original, or rollback has been performed.
 
 ### License and attribution
 
@@ -226,4 +215,4 @@ statement, not a CC0 dedication added by this project. Database metadata and the
 card identify that source statement and link to it. Please credit CourtListener and
 Free Law Project when using the data.
 
-The reviewed current hosted card is retained in [HF-README.md](HF-README.md). The checked publisher still generates future cards from `card.yaml`; that template includes recurring reader guidance. Compare the generated card against this reviewed copy before upload. For a future release, update counts and version links, retain the guidance and caveats, and inspect the rendered card before upload.
+The hosted dataset card is generated from `card.yaml`; the current reviewed copy is retained in [HF-README.md](HF-README.md).
